@@ -33,6 +33,30 @@ jobs:
       - name: Check formatting
         run: dotnet format whitespace ACRSaveManager.csproj --verify-no-changes
 
+      # Non-blocking: warns when the embedded catalog (assets/catalog.json) differs
+      # from the published community one, cannot be fetched, or lacks a list the
+      # app reads (then it is never copied over ours). The build stays
+      # green either way; `python tools/update-catalog.py` updates the copy.
+      - name: Compare the catalog with the published one
+        shell: bash
+        env:
+          PYTHONUTF8: '1'   # names outside cp1252 must not break the report on Windows
+        run: |
+          set +e
+          python tools/update-catalog.py --check > catalog-report.txt 2>&1
+          code=$?
+          cat catalog-report.txt
+          if [ "$code" -ne 0 ]; then
+            echo "::warning title=Catalog::$(head -n 1 catalog-report.txt)"
+            {
+              echo '### Catalog'
+              echo '```'
+              cat catalog-report.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit 0
+
       - name: Test
         run: dotnet test tests/ACRSaveManager.Tests -c Release --nologo
 

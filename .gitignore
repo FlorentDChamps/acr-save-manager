@@ -5,8 +5,6 @@ inputs/
 *.sav
 *.bak
 *.setup
-*.race
-*.weekend
 
 # Local tooling / IDE (but .github must stay versioned: workflows, FUNDING)
 .*/
